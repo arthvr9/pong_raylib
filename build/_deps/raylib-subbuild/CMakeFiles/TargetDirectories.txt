@@ -1,3 +1,0 @@
-/home/arthur/pong/build/_deps/raylib-subbuild/CMakeFiles/raylib-populate.dir
-/home/arthur/pong/build/_deps/raylib-subbuild/CMakeFiles/edit_cache.dir
-/home/arthur/pong/build/_deps/raylib-subbuild/CMakeFiles/rebuild_cache.dir
