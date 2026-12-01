@@ -2,21 +2,23 @@
 #include <iostream>
 #include <vector>
 #include <raymath.h>
+#include <unistd.h>
+
+using namespace std;
 
 constexpr int h = 450;
 constexpr int w = 800;
-
-using namespace std;
+float timer = 0;
+float midX;
+float midY;
 
 struct Paddle
 {
     Rectangle rec;
-    bool leftOrRight; // true = left | false = right
     float speed = 400.0f;
 
     Paddle(bool leftOrRight, float x, float y)
     {
-        this->leftOrRight = leftOrRight;
         this->rec = {x, y, 15.0f, 100.0f};
     }
 };
@@ -80,14 +82,11 @@ void drawBall(Ball &ball, float dt, vector<Paddle> &paddles)
 
 void saque(int direction, Ball &ball)
 {
-    float midY = GetScreenHeight() / 2.0f;
-    float midX = GetScreenWidth() / 2.0f;
-
     ball.pos.x = midX;
     ball.pos.y = midY;
 
     ball.speed.x = 300 * direction;
-    ball.speed.y = GetRandomValue(-ball.speed.y, -ball.speed.y);
+    ball.speed.y = GetRandomValue(-ball.speed.y, ball.speed.y);
 }
 
 void checkCollision(Ball &ball, Paddle paddle)
@@ -103,11 +102,12 @@ void checkCollision(Ball &ball, Paddle paddle)
     }
 }
 
-void checkScore(Ball &ball, int &left, int &right)
+void checkScore(Ball &ball, int &left, int &right, float dt)
 {
     if (ball.pos.x + ball.ray < 0)
     {
         right++;
+        timer = 5;
         saque(1, ball);
         return;
     }
@@ -115,14 +115,14 @@ void checkScore(Ball &ball, int &left, int &right)
     if (ball.pos.x - ball.ray > 800)
     {
         left++;
+        timer = 5;
         saque(-1, ball);
         return;
     }
 }
 
-void drawScore(int right, int left, float midX, float midY)
-{ // da pra passar midX e midY pra um #define
-
+void drawScore(int right, int left)
+{
     DrawText(TextFormat("%d", right), midX + 50, midY - 200, 50, WHITE);
     DrawLineEx({midX, midY - 200}, {midX, midY - 150}, 3.0, WHITE);
     DrawText(TextFormat("%d", left), midX - 70, midY - 200, 50, WHITE);
@@ -136,10 +136,10 @@ void initGame()
     InitWindow(w, h, "Pong");
     SetTargetFPS(60);
 
-    vector<Paddle> paddles;
+    midX = GetScreenWidth() / 2.0f;
+    midY = GetScreenHeight() / 2.0f;
 
-    float midX = GetScreenWidth() / 2.0f;
-    float midY = GetScreenHeight() / 2.0f;
+    vector<Paddle> paddles;
 
     Paddle left = {true, midX - 365.0f, midY};
     Paddle right = {false, midX + 350.0f, midY};
@@ -153,16 +153,28 @@ void initGame()
     {
         BeginDrawing();
         ClearBackground(Color());
+
         float dt = GetFrameTime();
-        DrawRectangleRec(paddles[0].rec, WHITE);
-        DrawRectangleRec(paddles[1].rec, WHITE);
-        DrawCircleV(ball.pos, ball.ray, WHITE);
-        drawScore(rightScore, leftScore, midX, midY);
-        drawRackets(dt, paddles);
-        checkCollision(ball, paddles[0]);
-        checkCollision(ball, paddles[1]);
-        checkScore(ball, leftScore, rightScore);
-        drawBall(ball, dt, paddles);
+
+        drawScore(rightScore, leftScore);
+
+        if (timer > 0)
+        {
+            timer = timer - dt;
+            DrawText(TextFormat("%.0lf", ceil(timer)), midX, midY, 52, WHITE);
+        }
+        else
+        {
+            DrawRectangleRec(paddles[0].rec, WHITE);
+            DrawRectangleRec(paddles[1].rec, WHITE);
+            DrawCircleV(ball.pos, ball.ray, WHITE);
+            drawRackets(dt, paddles);
+            checkCollision(ball, paddles[0]);
+            checkCollision(ball, paddles[1]);
+            checkScore(ball, leftScore, rightScore, dt);
+            drawBall(ball, dt, paddles);
+        }
+
         EndDrawing();
     }
 
